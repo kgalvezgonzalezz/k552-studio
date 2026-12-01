@@ -466,7 +466,15 @@ def make_handler(app: App):
     return Handler
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # Cerrar la ventana corta la conexión de eventos en vivo: es normal, no un error.
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def serve(app: App, port: int = 0) -> ThreadingHTTPServer:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
-    httpd.daemon_threads = True
-    return httpd
+    return _Server(("127.0.0.1", port), make_handler(app))
